@@ -3,6 +3,7 @@ package br.com.jaanalves.gestao_de_vagas.security;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -11,11 +12,15 @@ import org.springframework.security.web.authentication.www.BasicAuthenticationFi
 
 // Gerencia a classe de configuração, pegando as configuraçao dentro da classe que vamos criar
 @Configuration
+@EnableMethodSecurity
 public class SecurityConfig {
 
     // Spring gerencia a classe
     @Autowired
     private SecurityFilter securityFilter;
+
+    @Autowired
+    private SecurityCandidateFilter securityCandidateFilter;
 
 
     @Bean
@@ -28,12 +33,14 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> {
                     auth.requestMatchers("/candidate/").permitAll()
                             .requestMatchers("/company/").permitAll()
-                            .requestMatchers("/auth/company").permitAll();
+                            .requestMatchers("/company/auth").permitAll()
+                            .requestMatchers("/candidate/auth").permitAll();
                     auth.anyRequest().authenticated();
                 })
                 // Adicionando o filtro para fazer algumas validações com JWT
                 // Passando o filtro e uma classe com filtro, como estamosutilizando a autentitação basica
                 // vamos usar o segundo argumento.
+                .addFilterBefore(securityCandidateFilter, BasicAuthenticationFilter.class)
                 .addFilterBefore(securityFilter, BasicAuthenticationFilter.class);
         ;
         return http.build();

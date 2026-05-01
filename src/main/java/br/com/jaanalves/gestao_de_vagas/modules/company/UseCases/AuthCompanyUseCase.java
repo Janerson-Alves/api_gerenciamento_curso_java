@@ -1,6 +1,7 @@
 package br.com.jaanalves.gestao_de_vagas.modules.company.UseCases;
 
 import br.com.jaanalves.gestao_de_vagas.modules.company.dto.AuthCompanyDTO;
+import br.com.jaanalves.gestao_de_vagas.modules.company.dto.AuthCompanyResponseDTO;
 import br.com.jaanalves.gestao_de_vagas.modules.company.repositories.CompanyRepository;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Service;
 import javax.naming.AuthenticationException;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Arrays;
 
 @Service
 public class AuthCompanyUseCase {
@@ -28,7 +30,7 @@ public class AuthCompanyUseCase {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
-    public String execute(AuthCompanyDTO authCompanyDTO) throws AuthenticationException {
+    public AuthCompanyResponseDTO execute(AuthCompanyDTO authCompanyDTO) throws AuthenticationException {
         //Faz a busca da company
         var company = this.companyRepository.findByUsername(authCompanyDTO.getUsername());
 
@@ -46,17 +48,29 @@ public class AuthCompanyUseCase {
         }
 
 
+        // Expiracao do token em 2 horas
+        var expiresIn = Instant.now().plus(Duration.ofHours(2));
+
         //Tipo de algoritmo para realizar o JSON
         Algorithm algorithm = Algorithm.HMAC256(secretKey);
         // Se for igual -> Gerar Token passando o emissor que vai gerar o token no withIssuer
         var token = JWT.create().withIssuer("javagas")
                 // Pega nossa hora atual e acrescenta mais 2 horas para expirar o token
-                .withExpiresAt(Instant.now().plus(Duration.ofHours(2)))
+                .withExpiresAt(expiresIn)
                 // Dono do token, que e o ID do usuário transformando em string
                 .withSubject(company.getId().toString())
+                // Criando a role para company
+                .withClaim("roles", Arrays.asList("COMPANY"))
                 // Algoritmo para criar o token
                 .sign(algorithm);
 
-        return token;
+        // Passando o objeto para a saida do response e a expiracao do token
+        var authCompanyResponseDTO = AuthCompanyResponseDTO.builder()
+                .access_token(token)
+                // Converte para milisegundos a expiracao para poder receber
+                .expires_in(expiresIn.toEpochMilli())
+                .build();
+
+        return authCompanyResponseDTO;
     }
 }

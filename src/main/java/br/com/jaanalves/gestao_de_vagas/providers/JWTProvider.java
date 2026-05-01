@@ -3,6 +3,7 @@ package br.com.jaanalves.gestao_de_vagas.providers;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.auth0.jwt.exceptions.JWTVerificationException;
+import com.auth0.jwt.interfaces.DecodedJWT;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -13,7 +14,7 @@ public class JWTProvider {
     @Value("${security.token.seret}")
     private String secretKey;
 
-    public String validateToken(String token) {
+    public DecodedJWT validateToken(String token) {
         // Pega somente o valor do tonek
         token = token.replace("Bearer ", "");
         // Algoritmo para gerar o token
@@ -21,15 +22,13 @@ public class JWTProvider {
 
         // Verifica o Token passado
         try{
-            var subject = JWT.require(algoritm)
+            var token_decoded = JWT.require(algoritm)
                     .build()
-                    .verify(token)
-                    .getSubject();
-            return subject;
+                    .verify(token);
+            return token_decoded;
         } catch (JWTVerificationException ex) {
             ex.printStackTrace();
-            return "";
-
+            return null;
         }
 
     }

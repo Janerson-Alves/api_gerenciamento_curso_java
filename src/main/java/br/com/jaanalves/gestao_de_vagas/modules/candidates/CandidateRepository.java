@@ -8,5 +8,6 @@ import java.util.UUID;
 public interface CandidateRepository extends JpaRepository<CandidateEntity, UUID> {
     // faz a busca pelo Username e Email
     Optional<CandidateEntity> findByusernameOrEmail(String username, String email);
+    Optional<CandidateEntity> findByUsername(String username);
 
 }
